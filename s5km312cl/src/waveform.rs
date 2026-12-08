@@ -18,6 +18,11 @@
 //! > **Regulatory note.** The chip can sweep 23 to 27 GHz. Most countries allow only
 //! > 24.000 to 24.250 GHz (ISM band) for such devices. Check the rules that apply where you
 //! > transmit. The band check does not limit the transmit power.
+//! >
+//! > The check is only as good as the frequency formula: one LSB is `2400 MHz / 2^24`, decoded
+//! > from the vendor GUI and community bench tests, not from ICLegend documentation. Measure
+//! > the swept band with a spectrum analyzer before you rely on it. EU short-range-device
+//! > rules for this kind of radar may be narrower than the ISM band (24.05 to 24.25 GHz).
 
 use s5km312cl_registers::{
     RawSize, RegisterAddress, SampleCount, SampleStep, Sampling, hz_to_rf_word, rf_word_to_hz,
