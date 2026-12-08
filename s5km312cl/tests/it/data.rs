@@ -1,7 +1,7 @@
-//! Golden packets of the data SPI, built by hand from the datasheet tables 8-6 to 8-8.
+//! Golden packets of the data SPI, built by hand from the datasheet tables 8-6 to 8-9.
 
 use num_complex::Complex;
-use s5km312cl::data::{DataError, Lane, Packet, PacketKind, checksum, packet_len};
+use s5km312cl::data::{DataError, Lane, Packet, PacketKind, Peak, PeakPair, checksum, packet_len};
 
 /// Builds a packet from a header word, data words and the low half of the tail word. The
 /// checksum is the 16-bit sum of the data halves.
@@ -73,6 +73,84 @@ fn doppler_packet_decodes() {
     assert_eq!(packet.lane(), Lane::Mosi1);
     assert_eq!(packet.sequence(), 0x1234);
     assert_eq!(packet.samples().next(), Some(Complex::new(-2, 3)));
+}
+
+/// Test: a peak packet with two peaks decodes the indices and magnitudes of both receivers.
+#[test]
+fn peak_packet_decodes() {
+    let data = [
+        // RX1 Doppler 5, range 9; RX2 Doppler 0x7F, range 1; bit 7 of each byte is ignored.
+        0x0509_FF81,
+        0x0001_0000,
+        0x0000_0200,
+        // Second peak: RX1 Doppler 3, range 4; RX2 Doppler 6, range 7.
+        0x0304_0607,
+        0x0000_0010,
+        0xFFFF_FFFF,
+    ];
+    // 0xAA, lane 0b01, type 0b00, length 6 + 1 = 7.
+    let header = 0xAA40_0007;
+    let bytes = packet(header, &data, 0x4055);
+    let packet = Packet::parse(&bytes).unwrap();
+
+    assert_eq!(packet.kind(), PacketKind::DopplerPeaks);
+    assert_eq!(packet.lane(), Lane::Mosi0);
+    assert_eq!(packet.len(), 6);
+    assert_eq!(packet.samples().count(), 0, "peak packets have no samples");
+    assert_eq!(
+        packet.peaks().collect::<Vec<_>>(),
+        [
+            PeakPair {
+                rx1: Peak {
+                    doppler: 5,
+                    range: 9,
+                    magnitude: 0x0001_0000
+                },
+                rx2: Peak {
+                    doppler: 0x7F,
+                    range: 1,
+                    magnitude: 0x200
+                },
+            },
+            PeakPair {
+                rx1: Peak {
+                    doppler: 3,
+                    range: 4,
+                    magnitude: 0x10
+                },
+                rx2: Peak {
+                    doppler: 6,
+                    range: 7,
+                    magnitude: u32::MAX
+                },
+            },
+        ]
+    );
+}
+
+/// Test: a peak header with a length that is not 3 peaks' worth plus 1, or above the
+/// datasheet maximum of 28, is rejected; other packets have no peaks.
+#[test]
+fn peak_header_limits() {
+    for length in [0, 1, 3, 31, 0x3F] {
+        let header = 0xAA40_0000_u32 | length;
+        assert_eq!(
+            packet_len(header.to_be_bytes()),
+            Err(DataError::Header),
+            "{length}"
+        );
+    }
+
+    assert_eq!(
+        packet_len(0xAA40_001C_u32.to_be_bytes()),
+        Ok(4 + 27 * 4 + 4)
+    );
+    assert_eq!(
+        packet_len(0xAA40_0107_u32.to_be_bytes()),
+        Err(DataError::Header),
+        "bits 19:6"
+    );
+    assert_eq!(Packet::parse(&raw_packet()).unwrap().peaks().count(), 0);
 }
 
 /// Test: corrupt packets are rejected with the failing check.

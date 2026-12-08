@@ -1,4 +1,4 @@
-//! Packets of the data SPI: raw ADC samples, range FFT and Doppler FFT.
+//! Packets of the data SPI: raw ADC samples, range FFT, Doppler FFT and Doppler FFT peaks.
 //!
 //! On the data SPI the chip is the master (mode 0, up to 16.67 Mbit/s) `[datasheet]`. The host
 //! captures the bytes with an SPI slave peripheral, usually with DMA, and passes each packet to
@@ -20,7 +20,19 @@
 //! - The checksum is the 16-bit sum of all 16-bit halves of the data words `[bench]`.
 //!
 //! In interleaved mode both lanes share one wire, word by word. Separate the words of the
-//! two lanes before parsing. Doppler peak packets (table 8-9) are not supported.
+//! two lanes before parsing.
+//!
+//! Doppler FFT peak packets (table 8-9) always come on `SPI_MOSI_0` and carry both receivers:
+//!
+//! | Word | Doppler FFT peaks |
+//! |---|---|
+//! | header | `0xAA`, `0b01` `[23:22]`, `0b00` `[21:20]`, zeros, length `[5:0]` |
+//! | data, 3 per peak | RX1 Doppler `[30:24]`, RX1 range `[22:16]`, RX2 Doppler `[14:8]`, RX2 range `[6:0]`; RX1 magnitude; RX2 magnitude |
+//! | tail | checksum `[31:16]`, `0x4055` |
+//!
+//! The length field is the number of data words plus 1, like the count of raw packets
+//! `[inferred]` (the datasheet's notes contradict each other; its maximum of 28 then means
+//! nine peaks). The checksum is assumed to work as for the other packets `[inferred]`.
 
 use num_complex::Complex;
 
@@ -39,6 +51,16 @@ const TYPE_RAW: u32 = 0b10;
 /// The type field of a range or Doppler FFT packet `[datasheet]`.
 const TYPE_FFT: u32 = 0b11;
 
+/// The type field of a Doppler FFT peak packet, whose lane field is `0b01` `[datasheet]`.
+const TYPE_PEAKS: u32 = 0b00;
+
+/// The number of data words per peak `[datasheet]`.
+const WORDS_PER_PEAK: usize = 3;
+
+/// The largest number of peaks in one packet: the length field is at most 28 `[datasheet]`,
+/// so 27 data words `[inferred]`.
+pub const MAX_PEAKS: usize = 9;
+
 /// The kind of data in a packet.
 #[derive(Debug, Copy, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
@@ -49,6 +71,31 @@ pub enum PacketKind {
     RangeFft,
     /// Doppler FFT points of one frame.
     DopplerFft,
+    /// The strongest Doppler FFT points of one frame, for both receivers; see
+    /// [`Packet::peaks`].
+    DopplerPeaks,
+}
+
+/// One peak of the Doppler FFT map of one receiver.
+#[derive(Debug, Copy, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
+pub struct Peak {
+    /// The Doppler FFT index, 0 to 127.
+    pub doppler: u8,
+    /// The range FFT index, 0 to 127.
+    pub range: u8,
+    /// The magnitude of the Doppler FFT point.
+    pub magnitude: u32,
+}
+
+/// One entry of a peak packet: the peak of each receiver at the same rank.
+#[derive(Debug, Copy, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
+pub struct PeakPair {
+    /// The peak of RX1.
+    pub rx1: Peak,
+    /// The peak of RX2.
+    pub rx2: Peak,
 }
 
 /// The data lane: which output pin, and so which receiver, sent the packet.
@@ -88,9 +135,9 @@ struct Header {
     kind: PacketKind,
     /// The data lane.
     lane: Lane,
-    /// The chirp number in the frame, or the Doppler frame counter.
+    /// The chirp number in the frame, or the Doppler frame counter. 0 for peak packets.
     sequence: u16,
-    /// The number of data words.
+    /// The number of data words. Never 0; a multiple of 3 for peak packets.
     points: usize,
 }
 
@@ -113,6 +160,7 @@ impl Header {
         let kind = match (word >> 20_u32) & 0b11 {
             TYPE_RAW => PacketKind::Raw,
             TYPE_FFT => PacketKind::RangeFft,
+            TYPE_PEAKS if lane == 1 => return Self::decode_peaks(word),
             _ => return Err(DataError::Header),
         };
 
@@ -122,6 +170,26 @@ impl Header {
             kind,
             lane: lane_of(lane),
             sequence: low_u16((word >> 11_u32) & 0x1FF),
+            points: points.ok_or(DataError::Header)?,
+        })
+    }
+
+    /// Decodes the header of a Doppler FFT peak packet: bits 19:6 are zero, and the length
+    /// field holds the number of data words plus 1 `[inferred]`.
+    fn decode_peaks(word: u32) -> Result<Self, DataError> {
+        let count = usize::try_from(word & 0x3F).map_err(|_| DataError::Header)?;
+        let points = count
+            .checked_sub(1)
+            .filter(|points| (1..=MAX_PEAKS * WORDS_PER_PEAK).contains(points))
+            .filter(|points| points % WORDS_PER_PEAK == 0);
+        if (word >> 6_u32) & 0x3FFF != 0 {
+            return Err(DataError::Header);
+        }
+
+        Ok(Self {
+            kind: PacketKind::DopplerPeaks,
+            lane: Lane::Mosi0,
+            sequence: 0,
             points: points.ok_or(DataError::Header)?,
         })
     }
@@ -142,8 +210,10 @@ impl Header {
 
     /// The low 16 bits of the tail word that this header expects.
     fn expected_tail(&self) -> u16 {
-        if self.kind == PacketKind::DopplerFft {
-            return 0x5555;
+        match self.kind {
+            PacketKind::DopplerFft => return 0x5555,
+            PacketKind::DopplerPeaks => return 0x4055,
+            PacketKind::Raw | PacketKind::RangeFft => {}
         }
 
         let lane = match self.lane {
@@ -241,20 +311,21 @@ impl<'a> Packet<'a> {
         self.header.kind
     }
 
-    /// Returns the data lane.
+    /// Returns the data lane. Peak packets always come on [`Lane::Mosi0`].
     #[must_use]
     pub fn lane(&self) -> Lane {
         self.header.lane
     }
 
     /// Returns the chirp number in the frame (raw and range FFT, 9 bits) or the Doppler frame
-    /// counter (16 bits).
+    /// counter (16 bits). Returns 0 for peak packets, which carry no counter.
     #[must_use]
     pub fn sequence(&self) -> u16 {
         self.header.sequence
     }
 
-    /// Returns the number of samples. Never 0.
+    /// Returns the number of data words. Never 0. A peak packet holds a third as many peak
+    /// pairs.
     #[must_use]
     pub fn len(&self) -> usize {
         self.header.points
@@ -267,22 +338,55 @@ impl<'a> Packet<'a> {
     }
 
     /// Returns the samples as complex numbers: real (I) part from the high half, imaginary
-    /// (Q) part from the low half of each data word.
+    /// (Q) part from the low half of each data word. Yields nothing for peak packets; see
+    /// [`peaks`](Self::peaks).
     pub fn samples(&self) -> impl Iterator<Item = Complex<i16>> + 'a {
-        self.data.chunks_exact(4).map(|word| match *word {
-            [a, b, c, d] => Complex::new(i16::from_be_bytes([a, b]), i16::from_be_bytes([c, d])),
-            _ => Complex::new(0, 0),
+        let data = if self.header.kind == PacketKind::DopplerPeaks {
+            &[]
+        } else {
+            self.data
+        };
+
+        data.as_chunks::<4>().0.iter().map(|&[a, b, c, d]| {
+            Complex::new(i16::from_be_bytes([a, b]), i16::from_be_bytes([c, d]))
         })
+    }
+}
+
+impl Packet<'_> {
+    /// Returns the peaks of a Doppler FFT peak packet, strongest first `[inferred]`. Yields
+    /// nothing for other packets.
+    pub fn peaks(&self) -> impl Iterator<Item = PeakPair> + '_ {
+        let data = if self.header.kind == PacketKind::DopplerPeaks {
+            self.data
+        } else {
+            &[]
+        };
+
+        let words = data.as_chunks::<4>().0;
+        words.as_chunks::<WORDS_PER_PEAK>().0.iter().map(
+            |&[[rx1_doppler, rx1_range, rx2_doppler, rx2_range], rx1, rx2]| PeakPair {
+                rx1: Peak {
+                    doppler: rx1_doppler & 0x7F,
+                    range: rx1_range & 0x7F,
+                    magnitude: u32::from_be_bytes(rx1),
+                },
+                rx2: Peak {
+                    doppler: rx2_doppler & 0x7F,
+                    range: rx2_range & 0x7F,
+                    magnitude: u32::from_be_bytes(rx2),
+                },
+            },
+        )
     }
 }
 
 /// Returns the 16-bit sum of all 16-bit big-endian halves `[bench]`.
 #[must_use]
 pub fn checksum(data: &[u8]) -> u16 {
-    data.chunks_exact(2)
-        .map(|half| match *half {
-            [high, low] => u16::from_be_bytes([high, low]),
-            _ => 0,
-        })
+    data.as_chunks::<2>()
+        .0
+        .iter()
+        .map(|&half| u16::from_be_bytes(half))
         .fold(0, u16::wrapping_add)
 }
