@@ -1,0 +1,14 @@
+# Stricter than clippy defaults (100 / 25) to push toward helper extraction.
+# Never raise them to silence a finding.
+too-many-lines-threshold = 60
+cognitive-complexity-threshold = 15
+doc-valid-idents = ["S5KM312CL", "ICLegend", "I2C", "PY32F403", "LD2413", "LD2450", "HLK", "EVBKS5", "SoC", "FMCW", "MOSI", "MISO", "ADC", "ADCs", "LNA", "LNAs", "RX1", "RX2", "ICL1122", "DS10006", ".."]
+
+# Tests may unwrap, expect, panic and index: a failing test is the point.
+allow-unwrap-in-tests = true
+allow-expect-in-tests = true
+allow-panic-in-tests = true
+allow-indexing-slicing-in-tests = true
+# Safety-critical: set stack-size-threshold to the target's stack budget in bytes once a
+# board defines one. The driver keeps at most a 3-byte buffer on the stack.
+# stack-size-threshold = 16384
