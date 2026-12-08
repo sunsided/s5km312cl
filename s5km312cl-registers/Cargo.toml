@@ -4,8 +4,6 @@ description = "A typed, reverse-engineered register map of the ICLegend Micro S5
 categories = ["embedded", "hardware-support", "no-std"]
 keywords = ["embedded-hal", "s5km312cl", "radar", "fmcw", "registers"]
 readme = "README.md"
-# The datasheet license note covers docs/datasheets only, which is not packaged.
-exclude = ["LICENSES/LicenseRef-*"]
 version = "0.1.0"
 authors.workspace = true
 license.workspace = true

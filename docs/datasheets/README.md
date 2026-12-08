@@ -1,13 +1,9 @@
 # Datasheets
 
-Third-party documents, kept for reference while the repository is private. ICLegend Micro
-(Shenzhen ICLegend Micro Technology Co., Ltd.) keeps all rights. The documents are **not**
-covered by the license of this repository (see `LICENSES/LicenseRef-ICLegend-AllRightsReserved.txt`).
-The datasheets carry a "Confidential" footer although distributors publish them openly.
-
-> **Before this repository becomes public**, delete the PDFs and keep only this table: the
-> links and SHA-256 hashes identify each document. Publishing the files would redistribute
-> them, and the license note above does not grant that right.
+The vendor documents are **not** in this repository: their copyright holders keep all
+rights, and the ICLegend documents carry a "Confidential" notice. Download them from the
+sources below and check the SHA-256 hashes. Local copies in this folder are ignored by git
+(`.gitignore`), so the file names below work as they are.
 
 | File | Document | Revision, date | Source | SHA-256 |
 |---|---|---|---|---|

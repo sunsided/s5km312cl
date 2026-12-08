@@ -3,3 +3,5 @@
 target/
 .task/
 lcov.info
+# Vendor datasheets: download them, never commit them (docs/datasheets/README.md).
+docs/datasheets/*.pdf

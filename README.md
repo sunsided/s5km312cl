@@ -51,8 +51,9 @@ bypasses it. The band check does not limit the transmit power.
 
 ## Sources
 
-- [docs/datasheets](https://github.com/sunsided/s5km312cl/tree/main/docs/datasheets): DS10006 Rev 1.3 and 1.6, AN10001 hardware design guide,
-  brochure. All rights with ICLegend; kept only while the repository is private.
+- [docs/datasheets](https://github.com/sunsided/s5km312cl/tree/main/docs/datasheets): download links and SHA-256 hashes for DS10006 Rev 1.3
+  and 1.6, the AN10001 hardware design guide and the brochure. The PDFs are not in the
+  repository: ICLegend keeps all rights.
 - [docs/third-party](https://github.com/sunsided/s5km312cl/tree/main/docs/third-party): the community register map (MIT) and the sources cited
   for cross-checks.
 
