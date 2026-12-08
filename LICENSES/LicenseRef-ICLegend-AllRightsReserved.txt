@@ -1,0 +1,3 @@
+The documents in docs/datasheets are the work of Shenzhen ICLegend Micro Technology Co., Ltd.
+(ICLegend Micro). All rights remain with the copyright holder. They are included for reference
+only and are not covered by the license of this repository.

@@ -1,0 +1,29 @@
+version = 1
+
+# Default: everything under the project license expression.
+[[annotations]]
+path = "**"
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2026 Markus Mayer <widemeadows@gmail.com>"
+SPDX-License-Identifier = "EUPL-1.2 OR MIT OR Apache-2.0"
+
+# Third-party datasheets: ICLegend Micro keeps all rights; see docs/datasheets/README.md.
+[[annotations]]
+path = "docs/datasheets/*.pdf"
+precedence = "override"
+SPDX-FileCopyrightText = "ICLegend Micro"
+SPDX-License-Identifier = "LicenseRef-ICLegend-AllRightsReserved"
+
+# The community register map, vendored unchanged.
+[[annotations]]
+path = ["docs/third-party/earlynerd-S5KM312CL_REGISTER_MAP.md", "docs/third-party/earlynerd-LICENSE.txt"]
+precedence = "override"
+SPDX-FileCopyrightText = "2026 earlynerd"
+SPDX-License-Identifier = "MIT"
+
+# The stock configuration table comes from the same MIT project.
+[[annotations]]
+path = "s5km312cl-registers/src/stock.rs"
+precedence = "override"
+SPDX-FileCopyrightText = ["2026 Markus Mayer <widemeadows@gmail.com>", "2026 earlynerd"]
+SPDX-License-Identifier = "(EUPL-1.2 OR MIT OR Apache-2.0) AND MIT"
