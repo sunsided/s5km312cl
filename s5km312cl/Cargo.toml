@@ -1,0 +1,38 @@
+[package]
+name = "s5km312cl"
+description = "A platform-agnostic embedded-hal driver for the ICLegend Micro S5KM312CL 24 GHz FMCW radar SoC"
+categories = ["embedded", "hardware-support", "no-std"]
+keywords = ["embedded-hal-driver", "s5km312cl", "radar", "fmcw", "mmwave"]
+readme = "README.md"
+# The tests need the unpublished sim crate.
+exclude = ["tests/"]
+version = "0.1.0"
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+
+[features]
+async = ["dep:embedded-hal-async"]
+defmt = ["dep:defmt", "s5km312cl-registers/defmt"]
+
+[lints]
+workspace = true
+
+[dependencies]
+s5km312cl-registers.workspace = true
+defmt = { workspace = true, optional = true }
+embedded-hal.workspace = true
+embedded-hal-async = { workspace = true, optional = true }
+num-complex.workspace = true
+
+[dev-dependencies]
+embedded-hal.workspace = true
+s5km312cl-sim.workspace = true
+embassy-futures.workspace = true
+proptest.workspace = true
+
+[package.metadata.docs.rs]
+all-features = true
+rustdoc-args = ["--cfg", "docsrs", "--html-in-header", "docs/mermaid.html"]

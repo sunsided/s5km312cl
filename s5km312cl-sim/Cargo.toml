@@ -1,0 +1,20 @@
+[package]
+name = "s5km312cl-sim"
+description = "A behavioral model of the ICLegend Micro S5KM312CL configuration interface for tests"
+publish = false
+version.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+fake-bus.workspace = true
+s5km312cl-registers.workspace = true
+
+[dev-dependencies]
+embassy-futures.workspace = true
