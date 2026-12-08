@@ -1,0 +1,30 @@
+[package]
+name = "s5km312cl-registers"
+description = "A typed, reverse-engineered register map of the ICLegend Micro S5KM312CL 24 GHz FMCW radar SoC"
+categories = ["embedded", "hardware-support", "no-std"]
+keywords = ["embedded-hal", "s5km312cl", "radar", "fmcw", "registers"]
+readme = "README.md"
+version = "0.1.0"
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+
+[features]
+defmt = ["dep:defmt"]
+
+[lints]
+workspace = true
+
+[dependencies]
+bitfield-struct.workspace = true
+defmt = { workspace = true, optional = true }
+hardware-registers.workspace = true
+
+[dev-dependencies]
+proptest.workspace = true
+
+[package.metadata.docs.rs]
+all-features = true
+rustdoc-args = ["--cfg", "docsrs", "--html-in-header", "docs/mermaid.html"]
