@@ -19,8 +19,13 @@ to the host directly.
 - `Waveform` in physical units (Hz, µs, chirps, samples), checked and encoded into registers
 - **Band check:** `apply_waveform` rejects every sweep that leaves 24.000 to 24.250 GHz after
   quantization. Only `write_register_unchecked` bypasses it.
-- `data::Packet::parse` for raw, range FFT and Doppler FFT packets of the data SPI (header,
-  length, tail and checksum checks), with samples as `num_complex::Complex<i16>`
+- `set_rx_gain` and `set_tx_power` with the vendor presets only (four gains, seven power
+  levels from -2 to 12 dBm; the stock values are the defaults)
+- `data::Packet::parse` for raw, range FFT, Doppler FFT and Doppler FFT peak packets of the
+  data SPI (header, length, tail and checksum checks), with samples as
+  `num_complex::Complex<i16>` and peaks as `data::PeakPair`
+- `Waveform::range_per_bin_m` for the range axis. The `range_profile` example runs a range
+  FFT with [`radar-dsp`](https://crates.io/crates/radar-dsp) on a parsed packet.
 
 ```rust,ignore
 use s5km312cl::{data::Packet, RunConfig, S5km312cl, Waveform};
@@ -37,7 +42,8 @@ for iq in packet.samples() { /* Complex<i16> */ }
 
 > **Regulatory note.** The chip can sweep 23 to 27 GHz. Most countries allow only
 > 24.000 to 24.250 GHz for such devices. Check the rules that apply where you transmit. The
-> band check does not limit the transmit power.
+> band check does not limit the transmit power; above the stock 5 dBm, check the radiated
+> power against your limits.
 
 ## License
 

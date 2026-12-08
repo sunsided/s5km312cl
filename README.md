@@ -47,7 +47,8 @@ Each register and value in the docs carries one or more tags:
 The chip can sweep 23 to 27 GHz with up to 12 dBm output. Most countries allow only
 24.000 to 24.250 GHz for such devices. `apply_waveform` rejects every sweep outside that band
 after quantization (proptest and a Kani proof cover the check). `write_register_unchecked`
-bypasses it. The band check does not limit the transmit power.
+bypasses it. The band check does not limit the transmit power: `set_tx_power` takes only the
+vendor presets (up to 12 dBm conducted), but the radiated power adds the unknown antenna gain.
 
 ## Sources
 
@@ -62,8 +63,10 @@ bypasses it. The band check does not limit the transmit power.
 - The Technical Reference Manual and AN10047 (I²C configuration guide) are not public.
 - Most bit meanings are reverse-engineered. The ICL1122 SDK names fit, but the ICL1122 is not
   confirmed to share the register layout.
-- Not implemented: the configuration UART, the Doppler peak packets (datasheet table 8-9),
-  RX gain and TX power settings beyond the stock values.
+- Not implemented: the configuration UART, the per-channel baseband gain (`0x65`, bench only)
+  and the 28 transmit power presets that are not public.
+- The Doppler peak packet length field is ambiguous in the datasheet; the parser reads it as
+  data words plus 1 `[inferred]`.
 
 ## License
 
