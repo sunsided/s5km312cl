@@ -54,6 +54,7 @@ pub mod asynch;
 pub mod data;
 mod driver;
 mod interface;
+pub mod rf;
 #[cfg(kani)]
 mod verification;
 mod waveform;
@@ -62,6 +63,7 @@ pub use driver::{Error, RunConfig, STOP_SEQUENCE};
 #[cfg(feature = "async")]
 pub use interface::AsyncInterface;
 pub use interface::{I2cInterface, Interface, SpiInterface};
+pub use rf::{RxGain, TxPower};
 pub use s5km312cl_registers as registers;
 pub use s5km312cl_registers::{
     DEFAULT_DEVICE_ADDRESS, OutputType, PowerControl, STOCK_CONFIG, SampleCount, SampleStep,

@@ -3,7 +3,8 @@
 use core::cell::RefCell;
 use s5km312cl::registers::{OutputType, RunControl};
 use s5km312cl::{
-    Error, RunConfig, S5km312cl, STOCK_CONFIG, STOP_SEQUENCE, Waveform, WaveformError,
+    Error, RunConfig, RxGain, S5km312cl, STOCK_CONFIG, STOP_SEQUENCE, TxPower, Waveform,
+    WaveformError,
 };
 use s5km312cl_sim::{FakeI2c, FakeSpi, MODEL_CHIP_ID, S5km312clModel};
 
@@ -161,4 +162,32 @@ fn async_driver() {
     });
     assert!(!model.borrow().is_held());
     assert_eq!(model.borrow().unlatched_writes(), 0);
+}
+
+/// Test: the default gain and power presets are the values of the stock table, and the
+/// driver writes them in order; they apply while running, so none is unlatched.
+#[test]
+fn rf_presets_match_the_stock_table() {
+    for write in RxGain::default()
+        .writes()
+        .iter()
+        .chain(&TxPower::default().writes())
+    {
+        assert!(
+            STOCK_CONFIG.contains(write),
+            "{write:04X?} not in the stock table"
+        );
+    }
+
+    let model = RefCell::new(S5km312clModel::new());
+    let mut radar = S5km312cl::new(FakeI2c::new(&model));
+    radar.start(&RunConfig::STOCK).unwrap();
+    radar.set_rx_gain(RxGain::Db19_8).unwrap();
+    radar.set_tx_power(TxPower::DbmMinus2).unwrap();
+
+    let model = model.borrow();
+    let writes = &model.writes()[5..];
+    assert_eq!(writes[..5], RxGain::Db19_8.writes());
+    assert_eq!(writes[5..], TxPower::DbmMinus2.writes());
+    assert_eq!(model.unlatched_writes(), 0);
 }

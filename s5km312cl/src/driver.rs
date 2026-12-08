@@ -119,7 +119,7 @@ macro_rules! define_driver {
     ($iface:path, [$($async:tt)?], [$($await:tt)*]) => {
         use $crate::driver::{Error, RunConfig, STOP_SEQUENCE};
         use $crate::interface::{I2cInterface, SpiInterface};
-        use $crate::Waveform;
+        use $crate::{RxGain, TxPower, Waveform};
         use s5km312cl_registers::{Register, RunControl, WritableRegister, STOCK_CONFIG};
 
         /// S5KM312CL driver for the configuration interface.
@@ -286,6 +286,25 @@ macro_rules! define_driver {
             /// Returns an error if a bus transfer fails.
             pub $($async)? fn start(&mut self, config: &RunConfig) -> Result<(), IFACE::Error> {
                 self.write_all(&config.start_sequence()) $($await)*
+            }
+
+            /// Writes a receive gain preset. Applies at once, also while running `[bench]`.
+            ///
+            /// # Errors
+            ///
+            /// Returns an error if a bus transfer fails. The writes before it stay applied.
+            pub $($async)? fn set_rx_gain(&mut self, gain: RxGain) -> Result<(), IFACE::Error> {
+                self.write_all(&gain.writes()) $($await)*
+            }
+
+            /// Writes a transmit power preset. Applies at once, also while running
+            /// `[bench]`. See the regulatory note of [`TxPower`].
+            ///
+            /// # Errors
+            ///
+            /// Returns an error if a bus transfer fails. The writes before it stay applied.
+            pub $($async)? fn set_tx_power(&mut self, power: TxPower) -> Result<(), IFACE::Error> {
+                self.write_all(&power.writes()) $($await)*
             }
         }
     };
