@@ -5,7 +5,7 @@ categories = ["embedded", "hardware-support", "no-std"]
 keywords = ["embedded-hal-driver", "s5km312cl", "radar", "fmcw", "mmwave"]
 readme = "README.md"
 # The tests need the unpublished sim crate.
-exclude = ["tests/"]
+exclude = ["tests/", "LICENSES/LicenseRef-*"]
 version = "0.1.0"
 authors.workspace = true
 license.workspace = true
