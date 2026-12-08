@@ -32,6 +32,7 @@ embedded-hal.workspace = true
 s5km312cl-sim.workspace = true
 embassy-futures.workspace = true
 proptest.workspace = true
+radar-dsp.workspace = true
 
 [package.metadata.docs.rs]
 all-features = true

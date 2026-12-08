@@ -128,6 +128,35 @@ impl Waveform {
         sample_offset: 60,
     };
 
+    /// Returns the range covered by one bin of a range FFT of `fft_len` points over the raw
+    /// samples of one chirp, in meters `[inferred]`.
+    ///
+    /// The raw sample rate is 2.5 MHz divided by the sample step `[vendor-gui]`, and the
+    /// chirp slope is `bandwidth_hz / ramp_up_us`. One bin then covers
+    /// `c · rate · T1 / (2 · bandwidth · fft_len)`. With an FFT as long as the sample
+    /// window this is close to `c / (2 · swept bandwidth)`; the stock waveform gives about
+    /// 0.75 m. The encoded step rounds down, so the real bins are up to one step wider.
+    /// Returns `f64::INFINITY` for a bandwidth or FFT length of 0.
+    #[must_use]
+    pub fn range_per_bin_m(&self, fft_len: usize) -> f64 {
+        /// The speed of light, in meters per second.
+        const C_M_PER_S: f64 = 299_792_458.0;
+        /// The ADC clock in samples per microsecond.
+        const ADC_SAMPLES_PER_US: f64 = 2.5;
+
+        #[expect(
+            clippy::as_conversions,
+            clippy::cast_precision_loss,
+            reason = "bandwidths and FFT lengths far below 2^52 convert exactly"
+        )]
+        let denominator = 2.0_f64
+            * f64::from(self.sample_step.factor())
+            * self.bandwidth_hz as f64
+            * fft_len as f64;
+
+        C_M_PER_S * ADC_SAMPLES_PER_US * f64::from(self.ramp_up_us) / denominator
+    }
+
     /// Checks the waveform and encodes it into register writes.
     ///
     /// # Errors

@@ -8,7 +8,8 @@ authors = ["Markus Mayer <widemeadows@gmail.com>"]
 license = "EUPL-1.2 OR MIT OR Apache-2.0"
 repository = "https://github.com/sunsided/s5km312cl"
 edition = "2024"
-rust-version = "1.85"
+# 1.88: the radar-dsp dev-dependency of the examples needs it.
+rust-version = "1.88"
 
 [workspace.dependencies]
 proptest = "1.11.0"
@@ -20,6 +21,7 @@ embedded-hal-async = "1.0.0"
 fake-bus = "0.1.0"
 hardware-registers = "0.5.0"
 num-complex = { version = "0.4.6", default-features = false }
+radar-dsp = "0.1.0"
 s5km312cl-registers = { path = "s5km312cl-registers", version = "0.1.0" }
 # Path only: a dev-dependency without a version is dropped on publish, so the unpublished
 # model never has to be on crates.io.
