@@ -265,6 +265,10 @@ macro_rules! define_driver {
             /// [`start`](Self::start) next: the chip applies the waveform only when the
             /// sweep generator restarts `[bench]`.
             ///
+            /// It also sets the low byte of [`RAW_PEAK_NUM`](s5km312cl_registers::RegisterAddress::RAW_PEAK_NUM)
+            /// (`0x04`) to `0x0C`, the raw output mode. Doppler peak output needs `0x1B`
+            /// there `[vendor-gui]`; write it after this call.
+            ///
             /// # Errors
             ///
             /// Returns [`Error::Waveform`] without a bus access if the waveform breaks a
@@ -289,6 +293,7 @@ macro_rules! define_driver {
             }
 
             /// Writes a receive gain preset. Applies at once, also while running `[bench]`.
+            /// Turns both LNAs on.
             ///
             /// # Errors
             ///

@@ -191,3 +191,13 @@ fn rf_presets_match_the_stock_table() {
     assert_eq!(writes[5..], TxPower::DbmMinus2.writes());
     assert_eq!(model.unlatched_writes(), 0);
 }
+
+/// Test: one range bin of the stock waveform over a 512-point FFT is about 0.752 m, and the
+/// bins narrow as the FFT grows.
+#[test]
+fn stock_range_per_bin() {
+    let bin = Waveform::STOCK.range_per_bin_m(512);
+    assert!((bin - 0.752_f64).abs() < 0.005_f64, "{bin}");
+    assert!((Waveform::STOCK.range_per_bin_m(1024) - bin / 2.0_f64).abs() < 1e-9_f64);
+    assert!(Waveform::STOCK.range_per_bin_m(0).is_infinite());
+}

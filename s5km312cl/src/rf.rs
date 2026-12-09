@@ -15,7 +15,8 @@ use s5km312cl_registers::RegisterAddress;
 /// A receive gain preset `[vendor-gui]` `[stock]` `[bench]`.
 ///
 /// Each preset sets the baseband common-mode trims (`0x61` to `0x64`) and the LNA register
-/// (`0x6E`) together. All presets keep both LNAs on.
+/// (`0x6E`) together. Every preset turns both LNAs on, also one that was
+/// turned off through [`Lna`](s5km312cl_registers::Lna).
 #[derive(Debug, Copy, Clone, PartialEq, Eq, Default)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
 pub enum RxGain {

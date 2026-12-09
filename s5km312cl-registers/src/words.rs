@@ -14,8 +14,13 @@ pub const MAX_COUNTS: u32 = 0x0FFF_FFFF;
 /// One LSB is about 143.05 Hz. The synthesizer runs at a third of the RF frequency.
 pub const RF_LSB_NUMERATOR_HZ: u64 = 2_400_000_000;
 
+/// The denominator of one frequency LSB at RF as a power of two: `2^24` `[vendor-gui]`.
+///
+/// Code divides by shifting, which keeps the Kani band proof fast.
+pub const RF_LSB_SHIFT: u32 = 24;
+
 /// The denominator of one frequency LSB at RF: `2^24` `[vendor-gui]`.
-pub const RF_LSB_DENOMINATOR: u64 = 1 << 24;
+pub const RF_LSB_DENOMINATOR: u64 = 1 << RF_LSB_SHIFT;
 
 /// Splits a 32-bit value into the high word and the low word of a register pair.
 #[must_use]
@@ -63,8 +68,8 @@ pub const fn us_to_counts(us: u32) -> Option<u32> {
 /// The stock word `0x0A02_AAAB` gives about 24.025 GHz.
 #[must_use]
 pub fn rf_word_to_hz(word: u32) -> u64 {
-    // u32::MAX * 2.4e9 < u64::MAX: the product cannot overflow. The shift divides by 2^24.
-    u64::from(word).wrapping_mul(RF_LSB_NUMERATOR_HZ) >> 24
+    // u32::MAX * 2.4e9 < u64::MAX: the product cannot overflow.
+    u64::from(word).wrapping_mul(RF_LSB_NUMERATOR_HZ) >> RF_LSB_SHIFT
 }
 
 /// Converts an RF frequency in hertz into the nearest start frequency word.

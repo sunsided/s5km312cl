@@ -351,12 +351,10 @@ impl<'a> Packet<'a> {
             Complex::new(i16::from_be_bytes([a, b]), i16::from_be_bytes([c, d]))
         })
     }
-}
 
-impl Packet<'_> {
     /// Returns the peaks of a Doppler FFT peak packet, strongest first `[inferred]`. Yields
     /// nothing for other packets.
-    pub fn peaks(&self) -> impl Iterator<Item = PeakPair> + '_ {
+    pub fn peaks(&self) -> impl Iterator<Item = PeakPair> + 'a {
         let data = if self.header.kind == PacketKind::DopplerPeaks {
             self.data
         } else {

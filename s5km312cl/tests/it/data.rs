@@ -98,6 +98,11 @@ fn peak_packet_decodes() {
     assert_eq!(packet.len(), 6);
     assert_eq!(packet.samples().count(), 0, "peak packets have no samples");
     assert_eq!(
+        Packet::parse(&bytes).unwrap().peaks().count(),
+        2,
+        "the peaks outlive the packet"
+    );
+    assert_eq!(
         packet.peaks().collect::<Vec<_>>(),
         [
             PeakPair {

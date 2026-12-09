@@ -65,6 +65,8 @@ vendor presets (up to 12 dBm conducted), but the radiated power adds the unknown
   confirmed to share the register layout.
 - Not implemented: the configuration UART, the per-channel baseband gain (`0x65`, bench only)
   and the 28 transmit power presets that are not public.
+- No configuration API for Doppler FFT and peak output (`0x04` low byte, `0x0D`, `0x0E`,
+  `0x14` to `0x2F`); use unchecked register writes. `apply_waveform` resets `0x04` to raw output.
 - The Doppler peak packet length field is ambiguous in the datasheet; the parser reads it as
   data words plus 1 `[inferred]`.
 

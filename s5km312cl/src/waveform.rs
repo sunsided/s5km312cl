@@ -25,8 +25,8 @@
 //! > rules for this kind of radar may be narrower than the ISM band (24.05 to 24.25 GHz).
 
 use s5km312cl_registers::{
-    RawSize, RegisterAddress, SampleCount, SampleStep, Sampling, hz_to_rf_word, rf_word_to_hz,
-    split_words, time_words, us_to_counts,
+    RF_LSB_DENOMINATOR, RF_LSB_NUMERATOR_HZ, RF_LSB_SHIFT, RawSize, RegisterAddress, SampleCount,
+    SampleStep, Sampling, hz_to_rf_word, rf_word_to_hz, split_words, time_words, us_to_counts,
 };
 
 /// The lowest frequency that a waveform may reach: 24.000 GHz.
@@ -268,6 +268,7 @@ impl Waveform {
         let sampling = Sampling::new()
             .with_offset(self.sample_offset)
             .with_step(self.sample_step);
+        // The low byte selects raw output; peak output needs 0x1B [vendor-gui].
         let size = RawSize::new()
             .with_mode(0x0C)
             .with_size_code(self.sample_count.code());
@@ -352,8 +353,8 @@ fn time_pair(flag: u8, counts: u32) -> [u16; 2] {
 #[must_use]
 pub fn rise_step(bandwidth_hz: u64, ramp_ticks: u32) -> Option<i32> {
     let lsbs = bandwidth_hz
-        .checked_mul(1 << 24)?
-        .checked_div(2_400_000_000)?;
+        .checked_mul(RF_LSB_DENOMINATOR)?
+        .checked_div(RF_LSB_NUMERATOR_HZ)?;
     let step = lsbs.checked_div(u64::from(ramp_ticks))?;
     let step = i32::try_from(step).ok()?;
     (step > 0).then_some(step)
@@ -386,9 +387,9 @@ pub fn band(start_word: u32, rise_step: i32, ramp_ticks: u32) -> Option<(u64, u6
     let low = rf_word_to_hz(start_word);
     let span_lsbs = step.checked_mul(u64::from(ramp_ticks))?;
     let span_hz = span_lsbs
-        .checked_mul(2_400_000_000)?
-        .checked_add(0xFF_FFFF)?
-        >> 24_u32;
+        .checked_mul(RF_LSB_NUMERATOR_HZ)?
+        .checked_add(RF_LSB_DENOMINATOR - 1)?
+        >> RF_LSB_SHIFT;
     let high = low.checked_add(span_hz)?;
 
     (low >= BAND_MIN_HZ && high <= BAND_MAX_HZ).then_some((low, high))
